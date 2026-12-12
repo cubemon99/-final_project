@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>共享衣櫃測試頁</title>
+  <style>
+    body { font-family: sans-serif; max-width: 640px; margin: 24px auto; line-height: 1.6; }
+    fieldset { margin-bottom: 12px; }
+    input { width: 140px; }
+    pre { background: #f4ede2; padding: 12px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>共享衣櫃測試頁</h1>
+
+  <fieldset>
+    <legend>1. 我是誰</legend>
+    userId <input id="userIdInput" placeholder="u001">
+    userName <input id="userNameInput" placeholder="小明">
+    <button id="registerButton">登入</button>
+  </fieldset>
+
+  <fieldset>
+    <legend>2. 群組</legend>
+    groupCode <input id="groupCodeInput" placeholder="ROOM-2026">
+    <button id="joinButton">加入群組</button>
+    <button id="membersButton">看成員</button>
+  </fieldset>
+
+  <fieldset>
+    <legend>3. 假資料（B 的 addClothing 完成前先用）</legend>
+    衣服名稱 <input id="clothingNameInput" placeholder="黑大衣">
+    <button id="addTestClothingButton">新增一件可外借的衣服</button>
+  </fieldset>
+
+  <fieldset>
+    <legend>4. 借衣</legend>
+    friendId <input id="friendIdInput" placeholder="u002">
+    <button id="friendClosetButton">看朋友衣櫃</button><br>
+    clothingId <input id="clothingIdInput">
+    <button id="borrowButton">向 friendId 借這件</button>
+  </fieldset>
+
+  <fieldset>
+    <legend>5. 請求</legend>
+    <button id="requestsButton">看我的請求</button>
+  </fieldset>
+
+  <pre id="output">結果會顯示在這裡</pre>
+
+  <script type="module">
+    import { db } from "./firebase.js";
+    import { addDoc, collection } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import {
+      registerUser, getCurrentUserId, joinGroup, getGroupMembers,
+      getFriendCloset, sendBorrowRequest, getBorrowRequests, respondToRequest, todayString,
+    } from "./sharedCloset.js";
+
+    const $ = (id) => document.getElementById(id).value.trim().replace(/^["']+|["',]+$/g, "");
+    const show = (data) => {
+      document.getElementById("output").textContent =
+        typeof data === "string" ? data : JSON.stringify(data, null, 2);
+    };
+    const run = (fn) => async () => {
+      try { show(await fn()); } catch (err) { show("錯誤：" + err.message); console.error(err); }
+    };
+
+    document.getElementById("registerButton").onclick = run(async () => {
+      await registerUser($("userIdInput"), $("userNameInput"));
+      return `已登入為 ${getCurrentUserId()}`;
+    });
+    document.getElementById("joinButton").onclick = run(async () => {
+      await joinGroup($("groupCodeInput"), getCurrentUserId());
+      return "已加入群組";
+    });
+    document.getElementById("membersButton").onclick = run(() => getGroupMembers($("groupCodeInput")));
+    document.getElementById("addTestClothingButton").onclick = run(async () => {
+      const ref = await addDoc(collection(db, "clothes"), {
+        ownerId: getCurrentUserId(), name: $("clothingNameInput"), category: "outer",
+        color: "", minTemp: 10, maxTemp: 20, photoUrl: "", wearCount: 0,
+        lastWornDate: "", isLendable: true, createdAt: todayString(),
+      });
+      return `已新增，clothingId = ${ref.id}`;
+    });
+    // 看朋友衣櫃：每件衣服變成一顆「借」按鈕，按了直接送出請求
+    document.getElementById("friendClosetButton").onclick = async () => {
+      const friendId = $("friendIdInput");
+      const output = document.getElementById("output");
+      try {
+        const clothes = await getFriendCloset(friendId);
+        output.textContent = clothes.length ? "點一件衣服送出借衣請求：\n" : "朋友還沒有可外借的衣服";
+        clothes.forEach((clothing) => {
+          const button = document.createElement("button");
+          button.textContent = `借「${clothing.name}」`;
+          button.onclick = run(async () => {
+            const requestId = await sendBorrowRequest(clothing.clothingId, friendId);
+            return `已送出「${clothing.name}」的借衣請求，requestId = ${requestId}`;
+          });
+          output.appendChild(button);
+        });
+      } catch (err) {
+        show("錯誤：" + err.message);
+      }
+    };
+    document.getElementById("borrowButton").onclick = run(async () => {
+      const requestId = await sendBorrowRequest($("clothingIdInput"), $("friendIdInput"));
+      return `已送出，requestId = ${requestId}`;
+    });
+    // 看我的請求：收到的請求旁邊直接有同意／拒絕／已歸還按鈕
+    const STATUS_LABELS = {
+      pending: "等待回覆", accepted: "已借出", rejected: "已拒絕",
+      returned: "已歸還，等出借人確認", completed: "已完成",
+    };
+    // 依狀態和身分決定要顯示哪些按鈕
+    const LENDER_ACTIONS = { pending: [["同意", "accepted"], ["拒絕", "rejected"]], returned: [["確認收到", "completed"]] };
+    const BORROWER_ACTIONS = { accepted: [["我已歸還", "returned"]] };
+    function addActionButtons(output, request, actions) {
+      (actions[request.status] || []).forEach(([label, status]) => {
+        const button = document.createElement("button");
+        button.textContent = label;
+        button.onclick = async () => {
+          try { await respondToRequest(request.requestId, status); await showRequests(); }
+          catch (err) { show("錯誤：" + err.message); }
+        };
+        output.appendChild(button);
+      });
+    }
+    async function showRequests() {
+      const output = document.getElementById("output");
+      const { received, sent } = await getBorrowRequests(getCurrentUserId());
+      const hasNewRequest = received.some((r) => r.status === "pending");
+      output.textContent = `hasNewRequest: ${hasNewRequest}\n\n【別人向我借】\n`;
+      if (!received.length) output.append("（沒有）\n");
+      received.forEach((request) => {
+        output.append(`${request.borrowerId} 想借「${request.clothingName}」：${STATUS_LABELS[request.status]} `);
+        addActionButtons(output, request, LENDER_ACTIONS);
+        output.append("\n");
+      });
+      output.append("\n【我向別人借】\n");
+      if (!sent.length) output.append("（沒有）\n");
+      sent.forEach((request) => {
+        output.append(`向 ${request.lenderId} 借「${request.clothingName}」：${STATUS_LABELS[request.status]} `);
+        addActionButtons(output, request, BORROWER_ACTIONS);
+        output.append("\n");
+      });
+    }
+    document.getElementById("requestsButton").onclick = async () => {
+      try { await showRequests(); } catch (err) { show("錯誤：" + err.message); }
+    };
+  </script>
+</body>
+</html>
