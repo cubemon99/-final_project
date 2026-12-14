@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>共享衣櫃｜二選衣</title>
+  <link rel="stylesheet" href="./SharedClosetScreen.css">
+</head>
+<body>
+  <main class="app">
+
+    <!-- D1 朋友衣櫃 -->
+    <section id="closetView" class="view">
+      <header class="page-header">
+        <h1>共享衣櫃</h1>
+      </header>
+      <p id="currentUserText" class="demo-user"></p>
+
+      <form id="groupForm" class="group-row">
+        <label class="input-pill">
+          <span>群組代碼</span>
+          <input id="groupCodeInput" placeholder="ROOM-2026" autocomplete="off">
+        </label>
+        <button type="submit" class="btn btn-outline">加入群組</button>
+      </form>
+
+      <div id="friendList" class="chip-row"></div>
+
+      <h2 id="friendClosetTitle" class="section-title" hidden></h2>
+      <div id="friendClosetList" class="clothes-grid"></div>
+
+      <div class="section-header">
+        <h2 class="section-title">借衣請求</h2>
+        <button id="openRequestsButton" type="button" class="link-button">
+          全部 <span id="newRequestBadge" class="badge" hidden></span>
+        </button>
+      </div>
+      <div id="requestSummaryList" class="card-list"></div>
+    </section>
+
+    <!-- D2 送出借衣請求 -->
+    <section id="borrowFormView" class="view" hidden>
+      <header class="page-header">
+        <button type="button" class="back-button" data-back aria-label="返回">‹</button>
+        <h1>借衣請求</h1>
+      </header>
+
+      <div id="borrowClothingSummary" class="card summary-card"></div>
+
+      <form id="borrowForm" class="borrow-form">
+        <p class="field-label">預計借用日期<span class="required">*</span></p>
+        <div class="date-row">
+          <input id="startDateInput" type="date" class="input" required aria-label="開始日期">
+          <span>–</span>
+          <input id="endDateInput" type="date" class="input" required aria-label="結束日期">
+        </div>
+
+        <label class="field-label" for="messageInput">留言（選填）</label>
+        <input id="messageInput" class="input" maxlength="60" placeholder="週五聚餐想借，用完洗好還你">
+
+        <p class="hint">對方同意後會通知你</p>
+        <button id="submitBorrowButton" type="submit" class="btn btn-primary btn-bottom">送出借衣請求</button>
+      </form>
+    </section>
+
+    <!-- D3 借衣請求列表 -->
+    <section id="requestsView" class="view" hidden>
+      <header class="page-header">
+        <button type="button" class="back-button" data-back aria-label="返回">‹</button>
+        <h1>借衣請求</h1>
+      </header>
+
+      <div class="tab-row">
+        <button id="receivedTab" type="button" class="tab is-active">收到</button>
+        <button id="sentTab" type="button" class="tab">送出</button>
+      </div>
+      <div id="requestList" class="card-list"></div>
+    </section>
+  </main>
+
+  <!-- BottomTabBar：連到其他組員的畫面 -->
+  <nav class="bottom-tab-bar">
+    <a href="./TodayScreen.html">今日推薦</a>
+    <a href="./ClosetScreen.html">我的衣櫃</a>
+    <a class="is-active" aria-current="page">共享衣櫃</a>
+  </nav>
+
+  <!-- demo 用登入（正式版由「我的」頁面負責） -->
+  <dialog id="loginDialog" class="login-dialog">
+    <form id="loginForm" method="dialog">
+      <h2>你是誰？</h2>
+      <label class="field-label" for="loginUserIdInput">userId</label>
+      <input id="loginUserIdInput" class="input" placeholder="u001" required>
+      <label class="field-label" for="loginUserNameInput">名字</label>
+      <input id="loginUserNameInput" class="input" placeholder="小明" required>
+      <button type="submit" class="btn btn-primary">開始使用</button>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script type="module" src="./SharedClosetScreen.js"></script>
+</body>
+</html>
