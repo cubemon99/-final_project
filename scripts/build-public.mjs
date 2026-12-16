@@ -24,7 +24,7 @@ for (const file of browserFiles) {
   await copyFile(resolve(projectRoot, file), resolve(publicRoot, file));
 }
 await copyFile(resolve(projectRoot, "TodayScreen.html"), resolve(publicRoot, "TodayScreen.html"));
-await copyFile(resolve(projectRoot, "index.html"), resolve(publicRoot, "index.html"));
+await copyFile(resolve(projectRoot, "TodayScreen.html"), resolve(publicRoot, "index.html"));
 console.log("Built GitHub Pages files in public/.");
 
 await cp(resolve(projectRoot,"assets"), resolve(publicRoot,"assets"), {recursive:true});
