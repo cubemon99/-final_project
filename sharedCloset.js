@@ -245,8 +245,10 @@ export async function addClothing(data) {
   });
   return ref.id;
 }
-export function listenToOwnClothes(userId, onChange, onError) {
-  return onSnapshot(query(collection(db,"clothes"),where("ownerId","==",userId)), snap => onChange(toList(snap,"clothingId")), onError);
+export function listenToOwnClothes(userId, onChange, onError, lendableOnly = false) {
+  const filters = [where("ownerId","==",userId)];
+  if (lendableOnly) filters.push(where("isLendable","==",true));
+  return onSnapshot(query(collection(db,"clothes"),...filters), snap => onChange(toList(snap,"clothingId")), onError);
 }
 export function listenToGroup(groupCode, onChange, onError) {
   return onSnapshot(doc(db,"groups",groupCode), () => onChange(), onError);

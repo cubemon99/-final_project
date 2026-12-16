@@ -128,7 +128,7 @@ async function selectFriend(friend) {
   $("friendClosetTitle").textContent = `${friend.userName}的衣櫃`;
   $("friendClosetTitle").hidden = false;
   await showFriendCloset();
-  stopFriend = listenToOwnClothes(friend.userId, () => runAction(null, showFriendCloset), showConnectionError);
+  stopFriend = listenToOwnClothes(friend.userId, () => runAction(null, showFriendCloset), showConnectionError, true);
 }
 
 async function showFriendCloset() {
