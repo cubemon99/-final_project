@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "",
+  "outputDirectory": ".",
+  "rewrites": [
+    { "source": "/", "destination": "/TodayScreen.html" },
+    { "source": "/weather-observations.json", "destination": "https://cubemon99.github.io/-final_project/weather-observations.json" }
+  ],
+  "headers": [
+    { "source": "/weather-observations.json", "headers": [{ "key": "Cache-Control", "value": "no-store" }] }
+  ]
+}
