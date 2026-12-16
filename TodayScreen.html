@@ -8,10 +8,6 @@
 </head>
 <body>
   <main>
-    <nav aria-label="頁面導覽" style="display:flex;flex-wrap:wrap;gap:1rem;margin-bottom:1.25rem">
-      <a href="./index.html" style="color:#324b3e;padding:.5rem 0">返回主頁</a>
-      <a href="./SharedClosetScreen.html" style="color:#324b3e;padding:.5rem 0">共享衣櫃／登入</a>
-    </nav>
     <h1>二選衣</h1>
     <p class="intro">依氣象署最新實測氣溫，從你的衣櫃挑出兩套穿搭。</p>
     <form id="weatherForm">
@@ -49,6 +45,11 @@
     <p id="status" role="status" aria-live="polite">正在載入今日天氣與衣櫃……</p>
     <section id="outfits" aria-label="今日穿搭選項"></section>
   </main>
+<nav class="bottom-tab-bar" aria-label="頁面導覽">
+    <a href="./index.html">返回主頁</a><a href="./TodayScreen.html" class="is-active" aria-current="page">今日推薦</a>
+    <a href="./SharedClosetScreen.html?view=mine">我的衣櫃</a>
+    <a href="./SharedClosetScreen.html">共享衣櫃／登入</a>
+  </nav>
   <script type="module" src="./TodayScreen.js"></script>
 </body>
 </html>

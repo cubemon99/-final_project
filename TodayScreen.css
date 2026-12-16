@@ -18,3 +18,8 @@ button[hidden] { display: none; }
 article h2 { margin-top: 0; font-size: 1.125rem; }
 article img { width: 3rem; height: 3rem; object-fit: cover; border-radius: .35rem; }
 article p { display: flex; align-items: center; gap: .5rem; }
+
+main { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+.bottom-tab-bar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: min(100%,50rem); display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); background: white; border-top: 1px solid #deded5; z-index: 20; padding-bottom: env(safe-area-inset-bottom); }
+.bottom-tab-bar a { display: flex; align-items: center; justify-content: center; min-height: 64px; padding: 8px 4px; color: #324b3e; text-decoration: none; font-size: 12px; text-align: center; }
+.bottom-tab-bar .is-active { background: #3f5d4a; color: white; }

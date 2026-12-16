@@ -2,6 +2,7 @@
 import {
   getCurrentUser, getCurrentUserId, registerUser, joinGroup, getGroupMembers,
   getFriendCloset, sendBorrowRequest, listenToBorrowRequests, respondToRequest, todayString,
+  addClothing, listenToOwnClothes, listenToGroup,
 } from "./sharedCloset.js";
 import { CATEGORY_LABELS, STATUS_LABELS } from "./constants.js";
 
@@ -14,6 +15,9 @@ let selectedClothing = null;    // 正在借的那件衣服
 let requests = { received: [], sent: [] };
 let activeTab = "received";
 let stopListening = null;
+let stopGroup = null;
+let stopOwn = null;
+let friendVersion = 0;
 
 // ---------- 共用小工具 ----------
 
@@ -47,7 +51,12 @@ async function runAction(button, action) {
 }
 
 function showView(viewId) {
-  ["closetView", "borrowFormView", "requestsView"].forEach((id) => { $(id).hidden = id !== viewId; });
+  ["closetView", "borrowFormView", "requestsView", "ownClosetView"].forEach((id) => { $(id).hidden = id !== viewId; });
+  const own = viewId === "ownClosetView";
+  $("ownClosetLink").classList.toggle("is-active", own);
+  $("sharedClosetLink").classList.toggle("is-active", !own);
+  $("ownClosetLink").toggleAttribute("aria-current", own);
+  $("sharedClosetLink").toggleAttribute("aria-current", !own);
   window.scrollTo(0, 0);
 }
 
@@ -68,9 +77,20 @@ function createPhoto(clothing) {
     const img = createElement("img", "clothing-photo");
     img.src = clothing.photoUrl;
     img.alt = clothing.name;
+    img.addEventListener("error", () => {
+      const placeholder = createElement("div", "clothing-photo", "照片無法載入");
+      img.replaceWith(placeholder);
+    }, { once: true });
     return img;
   }
-  return createElement("div", "clothing-photo", CATEGORY_LABELS[clothing.category] || "");
+  const key = clothing.imageKey;
+  const photo = createElement("div", "clothing-photo");
+  if (["shirt","coat","pants"].includes(key)) {
+    photo.classList.add("generated-photo"); photo.dataset.imageKey = key;
+    photo.setAttribute("role", "img"); photo.setAttribute("aria-label", clothing.name + "（AI 示意圖）");
+    photo.title = "AI 生成示意圖";
+  } else { photo.textContent = CATEGORY_LABELS[clothing.category] || "未提供照片"; }
+  return photo;
 }
 
 // ---------- D1 朋友衣櫃 ----------
@@ -91,7 +111,7 @@ async function showFriends(groupCode) {
     const chip = createElement("button", "chip", friend.userName);
     chip.type = "button";
     chip.dataset.userId = friend.userId;
-    chip.onclick = () => selectFriend(friend);
+    chip.onclick = () => runAction(chip, () => selectFriend(friend));
     friendList.append(chip);
   });
   const stillThere = selectedFriend && friends.find((f) => f.userId === selectedFriend.userId);
@@ -110,7 +130,10 @@ async function selectFriend(friend) {
 
 async function showFriendCloset() {
   const list = $("friendClosetList");
+  const version = ++friendVersion;
+  list.textContent = "正在讀取朋友衣櫃…";
   const clothes = await getFriendCloset(selectedFriend.userId);
+  if (version !== friendVersion) return;
   list.innerHTML = "";
   if (!clothes.length) {
     list.append(createElement("p", "empty-text", "這位朋友還沒有開放外借的衣服"));
@@ -280,6 +303,8 @@ function askLogin() {
         resolve();
       });
     };
+    $("closeLoginButton").onclick = () => { dialog.close(); resolve(false); };
+    dialog.oncancel = () => resolve(false);
     dialog.showModal();
   });
 }
@@ -300,22 +325,33 @@ function showCurrentUser() {
 function startListening() {
   if (stopListening) stopListening();
   stopListening = listenToBorrowRequests(currentUser.userId, (latest) => {
+    $("connectionStatus").textContent = "已連接 Firebase・借衣請求即時同步";
     requests = latest;
     showRequestSummary();
     showRequestList();
-  });
+  }, showConnectionError);
 }
 
 async function init() {
+  wireNavigation();
   if (!getCurrentUserId()) await askLogin();
+  if (!getCurrentUserId()) {
+    $("connectionStatus").textContent = "請從下方「共享衣櫃／登入」登入後，使用群組與衣物建檔。";
+    $("groupForm").hidden = true;
+    return;
+  }
   currentUser = await getCurrentUser();
   showCurrentUser();
   startListening();
+  if (stopOwn) stopOwn();
+  stopOwn = listenToOwnClothes(currentUser.userId, renderOwnClothes, showConnectionError);
+  $("clothingForm").onsubmit = saveClothing;
 
   const groupCode = localStorage.getItem("groupCode") || currentUser.groupCode;
   if (groupCode) {
     $("groupCodeInput").value = groupCode;
     await runAction(null, () => showFriends(groupCode));
+    watchGroup(groupCode);
   }
 
   $("groupForm").onsubmit = (event) => {
@@ -326,6 +362,7 @@ async function init() {
       await joinGroup(code, currentUser.userId);
       showToast(`已加入 ${code}`);
       await showFriends(code);
+      watchGroup(code);
     });
   };
   $("borrowForm").onsubmit = submitBorrowRequest;
@@ -337,4 +374,51 @@ async function init() {
   });
 }
 
-init();
+function showConnectionError(err) {
+  console.error(err);
+  const text = err.code === "permission-denied" ? "Firebase 拒絕存取，請請專案管理員檢查 Firestore 規則。" : "Firebase 連線失敗，請確認網路後重新整理。";
+  $("connectionStatus").textContent = text;
+  $("ownClosetStatus").textContent = text;
+  showToast(text, true);
+}
+function watchGroup(code) {
+  if (stopGroup) stopGroup();
+  stopGroup = listenToGroup(code, () => runAction(null, () => showFriends(code)), showConnectionError);
+}
+function wireNavigation() {
+  $("ownClosetLink").onclick = event => {
+    event.preventDefault();
+    if (!currentUser) { location.href = "./SharedClosetScreen.html?view=mine"; return; }
+    showView("ownClosetView");
+  };
+  $("sharedClosetLink").onclick = event => {
+    event.preventDefault();
+    if (!currentUser) { location.reload(); return; }
+    showView("closetView");
+  };
+  if (new URLSearchParams(location.search).get("view") === "mine") showView("ownClosetView");
+  $("clothingCategory").onchange = () => {
+    $("clothingPhoto").value = {top:"shirt",outer:"coat",bottom:"pants",dress:"none"}[$("clothingCategory").value];
+  };
+}
+function renderOwnClothes(clothes) {
+  const list = $("ownClosetList"); list.replaceChildren();
+  $("ownClosetStatus").textContent = clothes.length ? "共 " + clothes.length + " 件・已同步 Firebase" : "還沒有衣物，先新增第一件吧。";
+  clothes.sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0)).forEach(clothing => {
+    const card = createElement("article", "clothing-card");
+    card.append(createPhoto(clothing), createElement("p", "clothing-name", clothing.name),createElement("p", "photo-note", clothing.isLendable ? "可外借" : "未開放外借"));
+    if (!clothing.photoUrl && clothing.imageKey !== "none") card.append(createElement("p","photo-note","AI 示意圖"));
+    list.append(card);
+  });
+}
+async function saveClothing(event) {
+  event.preventDefault();
+  await runAction($("saveClothingButton"), async () => {
+    await addClothing({ name:$("clothingName").value, category:$("clothingCategory").value, size:$("clothingSize").value,
+      imageKey:$("clothingPhoto").value, photoUrl:$("clothingPhotoUrl").value, isLendable:$("clothingLendable").checked,
+      minTemp:Number($("clothingMinTemp").value), maxTemp:Number($("clothingMaxTemp").value) });
+    $("clothingForm").reset(); showToast("衣物已儲存到 Firebase");
+  });
+}
+window.addEventListener("pagehide", () => { stopListening?.(); stopGroup?.(); stopOwn?.(); });
+init().catch(showConnectionError);

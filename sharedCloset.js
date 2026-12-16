@@ -49,9 +49,10 @@ export async function getCurrentUser() {
 
 // 建立或更新使用者資料，並記住「我是誰」
 export async function registerUser(userId, userName) {
-  if (!userId) throw new Error("請輸入 userId");
+  userId = userId.trim();
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(userId)) throw new Error("使用者代碼請填 1–64 個英數字、底線或連字號");
+  await setDoc(doc(db, "users", userId), { userId, userName: (userName || userId).trim().slice(0,40) }, { merge: true });
   localStorage.setItem("userId", userId);
-  await setDoc(doc(db, "users", userId), { userId, userName: userName || userId }, { merge: true });
 }
 
 async function getUserName(userId) {
@@ -63,7 +64,7 @@ async function getUserName(userId) {
 
 // 加入群組：群組不存在就建立，存在就把自己加進 members
 export async function joinGroup(groupCode, userId) {
-  if (!groupCode) throw new Error("請輸入群組代碼");
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(groupCode)) throw new Error("群組代碼請填 1–64 個英數字、底線或連字號");
   if (!userId) throw new Error("請先登入");
   const groupRef = doc(db, "groups", groupCode);
   const groupSnap = await getDoc(groupRef);
@@ -131,6 +132,14 @@ export async function sendBorrowRequest(clothingId, lenderId, details = {}) {
   const clothingSnap = await getDoc(doc(db, "clothes", clothingId));
   if (!clothingSnap.exists()) throw new Error("找不到這件衣服");
 
+  const clothing = clothingSnap.data();
+  if (clothing.ownerId !== lenderId || clothing.isLendable !== true) throw new Error("這件衣物目前未開放外借");
+  if (startDate || endDate) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) || !/^\d{4}-\d{2}-\d{2}$/.test(endDate) || startDate < todayString()) throw new Error("請選擇今天起的完整借用日期");
+  }
+  const [borrower, lender] = await Promise.all([getDoc(doc(db,"users",borrowerId)),getDoc(doc(db,"users",lenderId))]);
+  if (!borrower.exists() || !lender.exists() || !borrower.data().groupCode || borrower.data().groupCode !== lender.data().groupCode) throw new Error("只能向同群組朋友借衣服");
+
   // 同一件衣服：被借走中不能借；自己已經送過且還沒結束也不能重複送
   const sameClothingSnap = await getDocs(
     query(collection(db, "borrowRequests"), where("clothingId", "==", clothingId)),
@@ -178,10 +187,10 @@ export async function getBorrowRequests(userId) {
 
 // 即時監聽請求：資料一變就呼叫 onChange({ received, sent })
 // 回傳一個函式，呼叫它就停止監聽
-export function listenToBorrowRequests(userId, onChange) {
+export function listenToBorrowRequests(userId, onChange, onFailure = () => {}) {
   const requests = collection(db, "borrowRequests");
   const result = { received: [], sent: [] };
-  const onError = (err) => console.error("監聽借衣請求失敗", err);
+  const onError = (err) => { console.error("監聽借衣請求失敗", err); onFailure(err); };
   const stopReceived = onSnapshot(query(requests, where("lenderId", "==", userId)), (snap) => {
     result.received = newestFirst(toList(snap, "requestId"));
     onChange({ ...result });
@@ -216,4 +225,29 @@ export async function respondToRequest(requestId, status) {
   const update = { status };
   if (status === "returned") update.returnDate = todayString();
   await updateDoc(requestRef, update);
+}
+
+// 衣物建檔與畫面監聽：沿用今日推薦使用的 clothes collection。
+export async function addClothing(data) {
+  const ownerId = getCurrentUserId();
+  if (!ownerId) throw new Error("請先登入");
+  const name = String(data.name || "").trim();
+  if (!name || name.length > 40) throw new Error("請填寫 1–40 字的衣物名稱");
+  if (!["top","bottom","outer","dress"].includes(data.category)) throw new Error("請選擇衣物分類");
+  if (!Number.isFinite(data.minTemp) || !Number.isFinite(data.maxTemp) || data.minTemp < -20 || data.maxTemp > 50 || data.minTemp > data.maxTemp) throw new Error("請確認適合氣溫範圍（-20 至 50°C）");
+  const photoUrl = String(data.photoUrl || "").trim();
+  if (photoUrl && !/^https:\/\//i.test(photoUrl)) throw new Error("照片網址必須以 https:// 開始");
+  const ref = await addDoc(collection(db,"clothes"), {
+    ownerId, name, category:data.category, size:String(data.size || "M").slice(0,12),
+    photoUrl, imageKey:["shirt","coat","pants"].includes(data.imageKey) ? data.imageKey : "none",
+    isLendable:data.isLendable === true, minTemp:data.minTemp, maxTemp:data.maxTemp,
+    wearCount:0, lastWornDate:"", createdAt:Date.now(),
+  });
+  return ref.id;
+}
+export function listenToOwnClothes(userId, onChange, onError) {
+  return onSnapshot(query(collection(db,"clothes"),where("ownerId","==",userId)), snap => onChange(toList(snap,"clothingId")), onError);
+}
+export function listenToGroup(groupCode, onChange, onError) {
+  return onSnapshot(doc(db,"groups",groupCode), () => onChange(), onError);
 }
