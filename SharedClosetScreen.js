@@ -17,6 +17,7 @@ let activeTab = "received";
 let stopListening = null;
 let stopGroup = null;
 let stopOwn = null;
+let stopFriend = null;
 let friendVersion = 0;
 
 // ---------- 共用小工具 ----------
@@ -119,6 +120,7 @@ async function showFriends(groupCode) {
 }
 
 async function selectFriend(friend) {
+  if (stopFriend) stopFriend();
   selectedFriend = friend;
   document.querySelectorAll("#friendList .chip").forEach((chip) => {
     chip.classList.toggle("is-active", chip.dataset.userId === friend.userId);
@@ -126,6 +128,7 @@ async function selectFriend(friend) {
   $("friendClosetTitle").textContent = `${friend.userName}的衣櫃`;
   $("friendClosetTitle").hidden = false;
   await showFriendCloset();
+  stopFriend = listenToOwnClothes(friend.userId, () => runAction(null, showFriendCloset), showConnectionError);
 }
 
 async function showFriendCloset() {
@@ -338,6 +341,7 @@ async function init() {
   if (!getCurrentUserId()) {
     $("connectionStatus").textContent = "請從下方「共享衣櫃／登入」登入後，使用群組與衣物建檔。";
     $("groupForm").hidden = true;
+    $("clothingForm").querySelectorAll("input,select,button").forEach(control => { control.disabled = true; });
     return;
   }
   currentUser = await getCurrentUser();
@@ -376,7 +380,7 @@ async function init() {
 
 function showConnectionError(err) {
   console.error(err);
-  const text = err.code === "permission-denied" ? "Firebase 拒絕存取，請請專案管理員檢查 Firestore 規則。" : "Firebase 連線失敗，請確認網路後重新整理。";
+  const text = err.code === "permission-denied" ? "Firebase 拒絕存取，請專案管理員檢查 Firestore 規則。" : "Firebase 連線失敗，請確認網路後重新整理。";
   $("connectionStatus").textContent = text;
   $("ownClosetStatus").textContent = text;
   showToast(text, true);
@@ -407,7 +411,7 @@ function renderOwnClothes(clothes) {
   clothes.sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0)).forEach(clothing => {
     const card = createElement("article", "clothing-card");
     card.append(createPhoto(clothing), createElement("p", "clothing-name", clothing.name),createElement("p", "photo-note", clothing.isLendable ? "可外借" : "未開放外借"));
-    if (!clothing.photoUrl && clothing.imageKey !== "none") card.append(createElement("p","photo-note","AI 示意圖"));
+    if (!clothing.photoUrl && ["shirt","coat","pants"].includes(clothing.imageKey)) card.append(createElement("p","photo-note","AI 示意圖"));
     list.append(card);
   });
 }
@@ -420,5 +424,5 @@ async function saveClothing(event) {
     $("clothingForm").reset(); showToast("衣物已儲存到 Firebase");
   });
 }
-window.addEventListener("pagehide", () => { stopListening?.(); stopGroup?.(); stopOwn?.(); });
+window.addEventListener("pagehide", () => { stopListening?.(); stopGroup?.(); stopOwn?.(); stopFriend?.(); });
 init().catch(showConnectionError);

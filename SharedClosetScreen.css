@@ -254,3 +254,6 @@ button { cursor: pointer; }
 .own-title { margin-top: 24px; }.photo-note { margin: 0; font-size: 10px; color: #6b6b6b; }
 .login-dialog { max-height: calc(100dvh - 32px); overflow: auto; }.login-dialog .link-button { margin-top: 0; width: auto; }
 :focus-visible { outline: 3px solid #86a693; outline-offset: 3px; }
+
+.bottom-tab-bar { width: min(100%,390px); }
+.form-columns .field-label { margin-top: 20px; }
