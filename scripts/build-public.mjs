@@ -1,4 +1,4 @@
-import { copyFile, mkdir } from "node:fs/promises";
+import { copyFile, mkdir, cp } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -26,3 +26,5 @@ for (const file of browserFiles) {
 await copyFile(resolve(projectRoot, "TodayScreen.html"), resolve(publicRoot, "TodayScreen.html"));
 await copyFile(resolve(projectRoot, "index.html"), resolve(publicRoot, "index.html"));
 console.log("Built GitHub Pages files in public/.");
+
+await cp(resolve(projectRoot,"assets"), resolve(publicRoot,"assets"), {recursive:true});
