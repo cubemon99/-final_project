@@ -1,4 +1,4 @@
-import { fetchWeather } from "./weather.js";
+import { fetchCurrentWeather as fetchWeather } from "./weather-live.js";
 import { chooseOutfit, getRecommendationMessage, getRecommendations } from "./recommendations.js";
 const $ = id => document.getElementById(id);
 const citySelect = $("city"), retryButton = $("retryButton"), status = $("status"), outfits = $("outfits");
@@ -8,9 +8,10 @@ function element(tag, className, text) {
 }
 function renderWeather(weather) {
   $("weatherTemperature").textContent = weather.currentTemp + "°C";
-  $("weatherSource").textContent = weather.manual ? "手動設定" : "氣象署實測";
+  $("weatherSource").textContent = weather.manual ? "手動設定" : weather.estimated ? "模式估算・備援" : "氣象署實測";
   $("automaticWeatherButton").hidden = !weather.manual;
-  $("weatherSummary").textContent = weather.manual ? "依你輸入的氣溫推薦・非即時實測" : `${weather.stationName}測站・${new Intl.DateTimeFormat("zh-TW",{timeZone:"Asia/Taipei",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(weather.observedAt))} 觀測`;
+  $("weatherSummary").textContent = weather.manual ? "依你輸入的氣溫推薦・非即時實測" : `${weather.estimated ? "Open-Meteo" : weather.stationName + "測站"}・${new Intl.DateTimeFormat("zh-TW",{timeZone:"Asia/Taipei",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(weather.observedAt))} ${weather.estimated ? "估算（非測站實測）" : "觀測"}`;
+  if(weather.estimated){const credit=element("a","","Open-Meteo 來源");credit.href="https://open-meteo.com/";credit.target="_blank";credit.rel="noopener noreferrer";$("weatherSummary").append(" · ",credit);}
 }
 async function loadClothes() {
   const { getCurrentUserId } = await import("./sharedCloset.js");
@@ -19,7 +20,7 @@ async function loadClothes() {
   const { db } = await import("./firebase.js");
   const { collection, getDocs, query, where } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
   const snapshot = await getDocs(query(collection(db,"clothes"),where("ownerId","==",userId)));
-  return snapshot.docs.map(entry => ({...entry.data(),clothingId:entry.id}));
+  return snapshot.docs.map(entry => ({...entry.data(),clothingId:entry.id})).filter(clothing => clothing.archived !== true);
 }
 function clothingFigure(clothing) {
   const figure = element("figure","outfit-piece");

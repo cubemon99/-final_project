@@ -1,8 +1,9 @@
 // sharedCloset.js — 共享衣櫃資料功能（負責人：岑倢）
+import { clothingFields } from "./clothingFields.js";
 import { db } from "./firebase.js";
 import {
   doc, getDoc, setDoc, updateDoc, addDoc,
-  collection, query, where, getDocs, arrayUnion, onSnapshot,
+  collection, query, where, getDocs, arrayUnion, onSnapshot, runTransaction,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { MAX_GROUP_MEMBERS } from "./constants.js";
 
@@ -112,7 +113,7 @@ export async function getFriendCloset(friendId) {
       .filter((r) => ACTIVE_STATUSES.includes(r.status))
       .map((r) => r.clothingId),
   );
-  return toList(clothesSnap, "clothingId").map((clothing) => ({
+  return toList(clothesSnap, "clothingId").filter(item => item.archived !== true).map((clothing) => ({
     ...clothing,
     isAvailable: !borrowedIds.has(clothing.clothingId),
   }));
@@ -133,7 +134,7 @@ export async function sendBorrowRequest(clothingId, lenderId, details = {}) {
   if (!clothingSnap.exists()) throw new Error("找不到這件衣服");
 
   const clothing = clothingSnap.data();
-  if (clothing.ownerId !== lenderId || clothing.isLendable !== true) throw new Error("這件衣物目前未開放外借");
+  if (clothing.archived === true || clothing.ownerId !== lenderId || clothing.isLendable !== true) throw new Error("這件衣物目前未開放外借");
   if (startDate || endDate) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) || !/^\d{4}-\d{2}-\d{2}$/.test(endDate) || startDate < todayString()) throw new Error("請選擇今天起的完整借用日期");
   }
@@ -229,21 +230,30 @@ export async function respondToRequest(requestId, status) {
 
 // 衣物建檔與畫面監聽：沿用今日推薦使用的 clothes collection。
 export async function addClothing(data) {
-  const ownerId = getCurrentUserId();
-  if (!ownerId) throw new Error("請先登入");
-  const name = String(data.name || "").trim();
-  if (!name || name.length > 40) throw new Error("請填寫 1–40 字的衣物名稱");
-  if (!["top","bottom","outer","dress"].includes(data.category)) throw new Error("請選擇衣物分類");
-  if (!Number.isFinite(data.minTemp) || !Number.isFinite(data.maxTemp) || data.minTemp < -20 || data.maxTemp > 50 || data.minTemp > data.maxTemp) throw new Error("請確認適合氣溫範圍（-20 至 50°C）");
-  const photoUrl = String(data.photoUrl || "").trim();
-  if (photoUrl && !/^https:\/\//i.test(photoUrl)) throw new Error("照片網址必須以 https:// 開始");
-  const ref = await addDoc(collection(db,"clothes"), {
-    ownerId, name, category:data.category, size:String(data.size || "M").slice(0,12),
-    photoUrl, imageKey:["shirt","coat","pants"].includes(data.imageKey) ? data.imageKey : "none",
-    isLendable:data.isLendable === true, minTemp:data.minTemp, maxTemp:data.maxTemp,
-    wearCount:0, lastWornDate:"", createdAt:Date.now(),
-  });
+  const ownerId=getCurrentUserId(); if (!ownerId) throw new Error("請先登入");
+  const ref=await addDoc(collection(db,"clothes"),{...clothingFields(data),ownerId,wearCount:0,lastWornDate:"",createdAt:Date.now(),archived:false});
   return ref.id;
+}
+export async function editClothing(clothingId,data) {
+  const fields=clothingFields(data), ownerId=getCurrentUserId();
+  if (!ownerId) throw new Error("請先登入");
+  await runTransaction(db,async transaction => {
+    const ref=doc(db,"clothes",clothingId), snap=await transaction.get(ref);
+    if (!snap.exists() || snap.data().ownerId !== ownerId) throw new Error("只能編輯自己的衣物");
+    transaction.update(ref,{...fields,updatedAt:Date.now()});
+  });
+}
+export async function setClothingArchived(clothingId,archived) {
+  const ownerId=getCurrentUserId(); if (!ownerId) throw new Error("請先登入");
+  if (archived) {
+    const requests=await getDocs(query(collection(db,"borrowRequests"),where("clothingId","==",clothingId)));
+    if (requests.docs.some(entry => OPEN_STATUSES.includes(entry.data().status))) throw new Error("請先完成或拒絕這件衣物的借衣請求");
+  }
+  await runTransaction(db,async transaction => {
+    const ref=doc(db,"clothes",clothingId), snap=await transaction.get(ref);
+    if (!snap.exists() || snap.data().ownerId !== ownerId) throw new Error("只能操作自己的衣物");
+    transaction.update(ref,{archived:archived===true,updatedAt:Date.now()});
+  });
 }
 export function listenToOwnClothes(userId, onChange, onError, lendableOnly = false) {
   const filters = [where("ownerId","==",userId)];
