@@ -3,6 +3,16 @@ export const RECOMMEND_COUNT = 2;
 export const UNWORN_DAYS_LIMIT = 90;
 export const MAX_GROUP_MEMBERS = 5;
 
+// 畫面上顯示的中文（程式裡一律存英文值）
+export const CATEGORY_LABELS = { top: "上身", bottom: "下身", outer: "外套", dress: "洋裝" };
+export const STATUS_LABELS = {
+  pending: "待回覆",
+  accepted: "已同意",
+  rejected: "已拒絕",
+  returned: "已歸還・待確認",
+  completed: "已完成",
+};
+
 // 天氣查詢只接受臺灣縣市；「台」字別名在輸入後統一轉成「臺」。
 export const WEATHER_CITIES = Object.freeze([
   "臺北市", "新北市", "桃園市", "臺中市", "臺南市", "高雄市",
