@@ -6,7 +6,11 @@
   "rewrites": [
     {
       "source": "/",
-      "destination": "/index.html"
+      "destination": "/TodayScreen.html"
+    },
+    {
+      "source": "/index.html",
+      "destination": "/TodayScreen.html"
     },
     {
       "source": "/weather-observations.json",

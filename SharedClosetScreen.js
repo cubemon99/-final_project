@@ -19,6 +19,8 @@ let stopGroup = null;
 let stopOwn = null;
 let stopFriend = null;
 let friendVersion = 0;
+let ownClothes = [];
+let ownCategory = "all";
 
 // ---------- 共用小工具 ----------
 
@@ -54,10 +56,11 @@ async function runAction(button, action) {
 function showView(viewId) {
   ["closetView", "borrowFormView", "requestsView", "ownClosetView"].forEach((id) => { $(id).hidden = id !== viewId; });
   const own = viewId === "ownClosetView";
+  document.title = (own ? "我的衣櫃" : "共享衣櫃") + "｜二選衣";
   $("ownClosetLink").classList.toggle("is-active", own);
   $("sharedClosetLink").classList.toggle("is-active", !own);
-  $("ownClosetLink").toggleAttribute("aria-current", own);
-  $("sharedClosetLink").toggleAttribute("aria-current", !own);
+  if (own) { $("ownClosetLink").setAttribute("aria-current","page"); $("sharedClosetLink").removeAttribute("aria-current"); }
+  else { $("sharedClosetLink").setAttribute("aria-current","page"); $("ownClosetLink").removeAttribute("aria-current"); }
   window.scrollTo(0, 0);
 }
 
@@ -339,7 +342,7 @@ async function init() {
   wireNavigation();
   if (!getCurrentUserId()) await askLogin();
   if (!getCurrentUserId()) {
-    $("connectionStatus").textContent = "請從下方「共享衣櫃／登入」登入後，使用群組與衣物建檔。";
+    $("connectionStatus").textContent = "請點下方「共享衣櫃」登入，再使用群組與衣物建檔。";
     $("groupForm").hidden = true;
     $("clothingForm").querySelectorAll("input,select,button").forEach(control => { control.disabled = true; });
     return;
@@ -390,6 +393,20 @@ function watchGroup(code) {
   stopGroup = listenToGroup(code, () => runAction(null, () => showFriends(code)), showConnectionError);
 }
 function wireNavigation() {
+  $("addClothingButton").onclick = async () => {
+    if (!currentUser) { await askLogin(); if (getCurrentUserId()) location.reload(); return; }
+    $("clothingDialog").showModal();
+  };
+  $("closeClothingButton").onclick = () => $("clothingDialog").close();
+  document.querySelectorAll("#ownCategoryFilters [data-category]").forEach(button => {
+    button.onclick = () => {
+      ownCategory = button.dataset.category;
+      document.querySelectorAll("#ownCategoryFilters [data-category]").forEach(chip => {
+        const active = chip === button; chip.classList.toggle("is-active",active); chip.setAttribute("aria-pressed",String(active));
+      });
+      renderOwnClothes(ownClothes);
+    };
+  });
   $("ownClosetLink").onclick = event => {
     event.preventDefault();
     if (!currentUser) { location.href = "./SharedClosetScreen.html?view=mine"; return; }
@@ -406,11 +423,19 @@ function wireNavigation() {
   };
 }
 function renderOwnClothes(clothes) {
+  ownClothes = clothes;
+  $("ownClothingCount").textContent = "共 " + clothes.length + " 件";
   const list = $("ownClosetList"); list.replaceChildren();
-  $("ownClosetStatus").textContent = clothes.length ? "共 " + clothes.length + " 件・已同步 Firebase" : "還沒有衣物，先新增第一件吧。";
-  clothes.sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0)).forEach(clothing => {
-    const card = createElement("article", "clothing-card");
-    card.append(createPhoto(clothing), createElement("p", "clothing-name", clothing.name),createElement("p", "photo-note", clothing.isLendable ? "可外借" : "未開放外借"));
+  const visible = clothes.filter(clothing => ownCategory === "all" || clothing.category === ownCategory);
+  $("ownClosetStatus").textContent = !clothes.length ? "還沒有衣物，點右上角「＋ 新增」建立第一件。" : !visible.length ? "這個分類還沒有衣物。" : "";
+  visible.slice().sort((a,b) => (b.createdAt || 0) - (a.createdAt || 0)).forEach(clothing => {
+    const card = createElement("article", "clothing-card wardrobe-item");
+    const photo = createElement("div", "photo-wrap"); photo.append(createPhoto(clothing));
+    card.append(photo, createElement("p", "clothing-name", clothing.name));
+    if (clothing.lastWornDate) {
+      const days = Math.floor((Date.now() - new Date(clothing.lastWornDate + "T00:00:00+08:00").getTime()) / 86400000);
+      if (days >= 90) { photo.append(createElement("span","unworn-dot")); card.append(createElement("p","unworn-label",days + " 天沒穿")); }
+    }
     if (!clothing.photoUrl && ["shirt","coat","pants"].includes(clothing.imageKey)) card.append(createElement("p","photo-note","AI 示意圖"));
     list.append(card);
   });
@@ -421,7 +446,7 @@ async function saveClothing(event) {
     await addClothing({ name:$("clothingName").value, category:$("clothingCategory").value, size:$("clothingSize").value,
       imageKey:$("clothingPhoto").value, photoUrl:$("clothingPhotoUrl").value, isLendable:$("clothingLendable").checked,
       minTemp:Number($("clothingMinTemp").value), maxTemp:Number($("clothingMaxTemp").value) });
-    $("clothingForm").reset(); showToast("衣物已儲存到 Firebase");
+    $("clothingForm").reset(); $("clothingDialog").close(); showToast("衣物已儲存到 Firebase");
   });
 }
 window.addEventListener("pagehide", () => { stopListening?.(); stopGroup?.(); stopOwn?.(); stopFriend?.(); });

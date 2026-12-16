@@ -1,21 +1,32 @@
 <!doctype html>
-<html lang="zh-Hant">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>二選衣｜主頁</title>
-<link rel="stylesheet" href="./TodayScreen.css">
-<style>.home-nav{display:grid;gap:1rem;margin-top:2rem}.home-nav a{display:block;padding:1.5rem;border:1px solid #deded5;border-radius:1rem;background:#fff;color:#262822;text-decoration:none;min-height:100px}.home-nav a:hover{border-color:#324b3e}.home-nav a:focus-visible{outline:3px solid #324b3e;outline-offset:4px}.home-nav strong{display:block;font-size:1.25rem;color:#324b3e;margin-bottom:.4rem}.home-nav span{color:#5b6258}.home-note{color:#5b6258;margin-top:1.5rem;font-size:.9rem}@media(min-width:600px){.home-nav{grid-template-columns:1fr 1fr}}</style>
-</head>
-<body>
-<main>
-<h1>二選衣</h1>
-<p class="intro">你的智慧電子衣櫃，從這裡開始。</p>
-<nav class="home-nav" aria-label="主要功能">
-<a href="./TodayScreen.html"><strong>今日穿搭</strong><span>查看天氣，從衣櫃挑選今天的搭配。</span></a>
-<a href="./SharedClosetScreen.html"><strong>共享衣櫃／登入</strong><span>設定使用者身分，與朋友分享衣物。</span></a>
-</nav>
-<p class="home-note">第一次使用，請先到「共享衣櫃／登入」設定身分，再查看今日穿搭。</p>
-</main>
-</body>
-</html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#3f5d4a"><title>今日推薦｜二選衣</title><link rel="stylesheet" href="./SharedClosetScreen.css"><link rel="stylesheet" href="./TodayScreen.css"></head>
+<body><main class="app today-app"><header class="page-header"><h1>今日推薦</h1></header>
+<form id="weatherForm" class="weather-card" aria-label="天氣與推薦設定"><div class="weather-top"><div><div class="weather-location"><select id="city" name="city" aria-label="縣市">
+        <option value="臺北市" selected>臺北市</option>
+        <option value="新北市">新北市</option>
+        <option value="桃園市">桃園市</option>
+        <option value="臺中市">臺中市</option>
+        <option value="臺南市">臺南市</option>
+        <option value="高雄市">高雄市</option>
+        <option value="基隆市">基隆市</option>
+        <option value="新竹市">新竹市</option>
+        <option value="嘉義市">嘉義市</option>
+        <option value="新竹縣">新竹縣</option>
+        <option value="苗栗縣">苗栗縣</option>
+        <option value="彰化縣">彰化縣</option>
+        <option value="南投縣">南投縣</option>
+        <option value="雲林縣">雲林縣</option>
+        <option value="嘉義縣">嘉義縣</option>
+        <option value="屏東縣">屏東縣</option>
+        <option value="宜蘭縣">宜蘭縣</option>
+        <option value="花蓮縣">花蓮縣</option>
+        <option value="臺東縣">臺東縣</option>
+        <option value="澎湖縣">澎湖縣</option>
+        <option value="金門縣">金門縣</option>
+        <option value="連江縣">連江縣</option>
+      </select><span id="weatherSource">氣象署實測</span></div><strong id="weatherTemperature" class="temperature">—°C</strong></div><button id="manualWeatherButton" class="btn btn-outline manual-button" type="button">手動輸入</button></div><p id="weatherSummary" class="weather-detail" aria-live="polite">正在查詢最新氣溫…</p><button id="retryButton" type="button" class="link-button" hidden>重新查詢</button><button id="automaticWeatherButton" type="button" class="link-button" hidden>改用氣象署實測</button></form>
+<p id="status" class="hint today-status" role="status" aria-live="polite">正在載入天氣與你的衣櫃…</p><a id="emptyAction" class="empty-action" href="./SharedClosetScreen.html?view=mine" hidden>前往我的衣櫃 →</a>
+<section id="outfits" aria-label="今日穿搭方案"></section><p id="selectionNotice" class="selection-notice" role="status" hidden></p><button id="restartRecommendation" type="button" class="link-button restart-button" hidden>重新挑選</button><p id="unwornNotice" class="unworn-notice" hidden></p>
+</main><nav class="bottom-tab-bar" aria-label="主要分頁"><a href="./index.html" class="is-active" aria-current="page">今日推薦</a><a href="./SharedClosetScreen.html?view=mine">我的衣櫃</a><a href="./SharedClosetScreen.html">共享衣櫃</a></nav>
+<dialog id="manualWeatherDialog" class="login-dialog"><form id="manualWeatherForm"><div class="dialog-heading"><h2>手動設定氣溫</h2><button id="closeManualButton" class="icon-close" type="button" aria-label="關閉">×</button></div><p class="hint">依你輸入的氣溫推薦，不會標示為氣象署實測。</p><label class="field-label" for="manualTemperature">目前氣溫（°C）</label><input id="manualTemperature" class="input" type="number" min="-20" max="50" step="1" required><button class="btn btn-primary" type="submit">套用氣溫</button></form></dialog>
+<script type="module" src="./TodayScreen.js"></script></body></html>

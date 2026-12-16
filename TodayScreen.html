@@ -1,18 +1,7 @@
 <!doctype html>
-<html lang="zh-Hant">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>二選衣｜今日穿搭</title>
-  <link rel="stylesheet" href="./TodayScreen.css">
-</head>
-<body>
-  <main>
-    <h1>二選衣</h1>
-    <p class="intro">依氣象署最新實測氣溫，從你的衣櫃挑出兩套穿搭。</p>
-    <form id="weatherForm">
-      <label for="city">縣市</label>
-      <select id="city" name="city">
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#3f5d4a"><title>今日推薦｜二選衣</title><link rel="stylesheet" href="./SharedClosetScreen.css"><link rel="stylesheet" href="./TodayScreen.css"></head>
+<body><main class="app today-app"><header class="page-header"><h1>今日推薦</h1></header>
+<form id="weatherForm" class="weather-card" aria-label="天氣與推薦設定"><div class="weather-top"><div><div class="weather-location"><select id="city" name="city" aria-label="縣市">
         <option value="臺北市" selected>臺北市</option>
         <option value="新北市">新北市</option>
         <option value="桃園市">桃園市</option>
@@ -35,21 +24,9 @@
         <option value="澎湖縣">澎湖縣</option>
         <option value="金門縣">金門縣</option>
         <option value="連江縣">連江縣</option>
-      </select>
-      <button id="retryButton" type="button" hidden>重試查詢</button>
-    </form>
-    <section class="weather" aria-label="即時觀測天氣">
-      <h2>氣象署實測</h2>
-      <p id="weatherSummary" aria-live="polite">正在查詢最新觀測……</p>
-    </section>
-    <p id="status" role="status" aria-live="polite">正在載入今日天氣與衣櫃……</p>
-    <section id="outfits" aria-label="今日穿搭選項"></section>
-  </main>
-<nav class="bottom-tab-bar" aria-label="頁面導覽">
-    <a href="./index.html">返回主頁</a><a href="./TodayScreen.html" class="is-active" aria-current="page">今日推薦</a>
-    <a href="./SharedClosetScreen.html?view=mine">我的衣櫃</a>
-    <a href="./SharedClosetScreen.html">共享衣櫃／登入</a>
-  </nav>
-  <script type="module" src="./TodayScreen.js"></script>
-</body>
-</html>
+      </select><span id="weatherSource">氣象署實測</span></div><strong id="weatherTemperature" class="temperature">—°C</strong></div><button id="manualWeatherButton" class="btn btn-outline manual-button" type="button">手動輸入</button></div><p id="weatherSummary" class="weather-detail" aria-live="polite">正在查詢最新氣溫…</p><button id="retryButton" type="button" class="link-button" hidden>重新查詢</button><button id="automaticWeatherButton" type="button" class="link-button" hidden>改用氣象署實測</button></form>
+<p id="status" class="hint today-status" role="status" aria-live="polite">正在載入天氣與你的衣櫃…</p><a id="emptyAction" class="empty-action" href="./SharedClosetScreen.html?view=mine" hidden>前往我的衣櫃 →</a>
+<section id="outfits" aria-label="今日穿搭方案"></section><p id="selectionNotice" class="selection-notice" role="status" hidden></p><button id="restartRecommendation" type="button" class="link-button restart-button" hidden>重新挑選</button><p id="unwornNotice" class="unworn-notice" hidden></p>
+</main><nav class="bottom-tab-bar" aria-label="主要分頁"><a href="./index.html" class="is-active" aria-current="page">今日推薦</a><a href="./SharedClosetScreen.html?view=mine">我的衣櫃</a><a href="./SharedClosetScreen.html">共享衣櫃</a></nav>
+<dialog id="manualWeatherDialog" class="login-dialog"><form id="manualWeatherForm"><div class="dialog-heading"><h2>手動設定氣溫</h2><button id="closeManualButton" class="icon-close" type="button" aria-label="關閉">×</button></div><p class="hint">依你輸入的氣溫推薦，不會標示為氣象署實測。</p><label class="field-label" for="manualTemperature">目前氣溫（°C）</label><input id="manualTemperature" class="input" type="number" min="-20" max="50" step="1" required><button class="btn btn-primary" type="submit">套用氣溫</button></form></dialog>
+<script type="module" src="./TodayScreen.js"></script></body></html>

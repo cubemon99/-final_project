@@ -257,3 +257,16 @@ button { cursor: pointer; }
 
 .bottom-tab-bar { width: min(100%,390px); }
 .form-columns .field-label { margin-top: 20px; }
+
+.app { padding-top: 44px; padding-bottom: calc(95px + env(safe-area-inset-bottom)); }
+.bottom-tab-bar { width: min(100%,390px); grid-template-columns: repeat(3,minmax(0,1fr)); --tab-height: 54px; height: calc(54px + env(safe-area-inset-bottom)); }
+.bottom-tab-bar a { min-height: 54px; font-size: 12px; color: #7b7b7b; }.bottom-tab-bar a.is-active { color: white; }
+.page-header h1 { font-size: 23px; letter-spacing: -.5px; }
+.wardrobe-header { justify-content: space-between; gap: 8px; margin-bottom: 16px; }.wardrobe-heading { display: flex; align-items: baseline; gap: 8px; }.wardrobe-heading .hint { font-size: 11px; margin: 0; white-space: nowrap; }
+.add-clothing-button { font-weight: 400; font-size: 12px; min-height: 34px; padding: 0 13px; }
+.wardrobe-filters { gap: 8px; margin-bottom: 18px; padding-bottom: 2px; }.wardrobe-filters .chip { min-height: 36px; padding: 0 14px; font-size: 12px; }
+.wardrobe-item { gap: 5px; min-width: 0; }.wardrobe-item .clothing-name { font-size: 12px; }.wardrobe-item .clothing-photo { border-radius: 10px; }.photo-wrap { position: relative; }.photo-note { font-size: 9px; opacity: .8; }
+.unworn-dot { position: absolute; right: -4px; top: -4px; width: 12px; height: 12px; background: #b7372b; border-radius: 50%; border: 2px solid var(--color-bg); }.unworn-label { margin: -3px 0 0; color: #b7372b; font-size: 11px; }#ownClosetStatus:empty { display: none; }
+.dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }.dialog-heading h2 { font-size: 20px; }.icon-close { width: 40px; min-height: 40px; background: transparent; border: 0; color: var(--color-subtext); font-size: 28px; cursor: pointer; }
+.clothing-dialog { padding: 22px; width: min(94vw,390px); }.clothing-form .input { font-size: 16px; }.clothing-form .field-label { font-size: 12px; }.clothing-form .form-columns { align-items: end; }.clothing-form .form-columns .field-label { margin-bottom: 0; }.clothing-form .check-label { font-size: 13px; }.clothing-form .btn { min-height: 46px; }
+.btn-bottom { bottom: calc(74px + env(safe-area-inset-bottom)); }

@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>共享衣櫃｜二選衣</title>
   <link rel="stylesheet" href="./SharedClosetScreen.css">
 </head>
@@ -39,21 +39,8 @@
     </section>
 
     <section id="ownClosetView" class="view" hidden>
-      <header class="page-header"><button type="button" class="back-button" data-back aria-label="返回">‹</button><h1>我的衣櫃</h1></header>
-      <p class="hint">新增衣物會儲存到 Firebase；勾選可外借，同群組朋友就能看見。</p>
-      <form id="clothingForm" class="card clothing-form">
-        <label class="field-label" for="clothingName">衣物名稱</label><input id="clothingName" class="input" maxlength="40" placeholder="例如：藍襯衫" required>
-        <div class="form-columns"><label class="field-label">分類<select id="clothingCategory" class="input"><option value="top">上身</option><option value="bottom">下身</option><option value="outer">外套</option><option value="dress">洋裝</option></select></label>
-        <label class="field-label">尺寸<select id="clothingSize" class="input"><option>XS</option><option>S</option><option selected>M</option><option>L</option><option>XL</option><option>Free</option></select></label></div>
-        <label class="field-label" for="clothingPhoto">示意圖片</label><select id="clothingPhoto" class="input"><option value="shirt">藍襯衫</option><option value="coat">黑大衣</option><option value="pants">卡其褲</option><option value="none">不使用示意圖</option></select>
-        <p class="hint">示意圖由 AI 生成；不代表你的實際衣物。</p>
-        <label class="field-label" for="clothingPhotoUrl">實際照片網址（選填）</label><input id="clothingPhotoUrl" class="input" type="url" placeholder="https://…">
-        <div class="form-columns"><label class="field-label">最低適合氣溫 °C<input id="clothingMinTemp" class="input" type="number" min="-20" max="50" value="15" required></label>
-        <label class="field-label">最高適合氣溫 °C<input id="clothingMaxTemp" class="input" type="number" min="-20" max="50" value="28" required></label></div>
-        <label class="check-label"><input id="clothingLendable" type="checkbox">開放同群組朋友借用</label>
-        <button id="saveClothingButton" class="btn btn-primary" type="submit">儲存衣物</button>
-      </form>
-      <h2 class="section-title own-title">已建檔衣物</h2><p id="ownClosetStatus" class="hint" role="status"></p><div id="ownClosetList" class="clothes-grid"></div>
+      <header class="page-header wardrobe-header"><div class="wardrobe-heading"><h1>我的衣櫃</h1><span id="ownClothingCount" class="hint">共 0 件</span></div><button id="addClothingButton" type="button" class="btn btn-outline add-clothing-button">＋ 新增</button></header>
+      <div id="ownCategoryFilters" class="chip-row wardrobe-filters" role="group" aria-label="衣物分類"><button class="chip is-active" type="button" data-category="all" aria-pressed="true">全部</button><button class="chip" type="button" data-category="top" aria-pressed="false">上身</button><button class="chip" type="button" data-category="bottom" aria-pressed="false">下身</button><button class="chip" type="button" data-category="outer" aria-pressed="false">外套</button><button class="chip" type="button" data-category="dress" aria-pressed="false">洋裝</button></div><p id="ownClosetStatus" class="hint" role="status"></p><div id="ownClosetList" class="clothes-grid"></div>
     </section>
     <!-- D2 送出借衣請求 -->
     <section id="borrowFormView" class="view" hidden>
@@ -96,11 +83,7 @@
   </main>
 
   <!-- BottomTabBar：連到其他組員的畫面 -->
-  <nav class="bottom-tab-bar" aria-label="頁面導覽">
-    <a href="./index.html">返回主頁</a><a href="./TodayScreen.html">今日推薦</a>
-    <a id="ownClosetLink" href="./SharedClosetScreen.html?view=mine">我的衣櫃</a>
-    <a id="sharedClosetLink" href="./SharedClosetScreen.html" class="is-active" aria-current="page">共享衣櫃／登入</a>
-  </nav>
+  <nav class="bottom-tab-bar" aria-label="主要分頁"><a href="./index.html">今日推薦</a><a id="ownClosetLink" href="./SharedClosetScreen.html?view=mine">我的衣櫃</a><a id="sharedClosetLink" href="./SharedClosetScreen.html" class="is-active" aria-current="page">共享衣櫃</a></nav>
 
   <!-- demo 用登入（正式版由「我的」頁面負責） -->
   <dialog id="loginDialog" class="login-dialog">
@@ -114,6 +97,18 @@
     </form>
   </dialog>
 
+  <dialog id="clothingDialog" class="login-dialog clothing-dialog"><div class="dialog-heading"><h2>新增衣物</h2><button id="closeClothingButton" class="icon-close" type="button" aria-label="關閉新增衣物">×</button></div><p class="hint">儲存到你的雲端衣櫃；勾選可外借，朋友就能看見。</p><form id="clothingForm" class="clothing-form">
+        <label class="field-label" for="clothingName">衣物名稱</label><input id="clothingName" class="input" maxlength="40" placeholder="例如：藍襯衫" required>
+        <div class="form-columns"><label class="field-label">分類<select id="clothingCategory" class="input"><option value="top">上身</option><option value="bottom">下身</option><option value="outer">外套</option><option value="dress">洋裝</option></select></label>
+        <label class="field-label">尺寸<select id="clothingSize" class="input"><option>XS</option><option>S</option><option selected>M</option><option>L</option><option>XL</option><option>Free</option></select></label></div>
+        <label class="field-label" for="clothingPhoto">示意圖片</label><select id="clothingPhoto" class="input"><option value="shirt">藍襯衫</option><option value="coat">黑大衣</option><option value="pants">卡其褲</option><option value="none">不使用示意圖</option></select>
+        <p class="hint">示意圖由 AI 生成；不代表你的實際衣物。</p>
+        <label class="field-label" for="clothingPhotoUrl">實際照片網址（選填）</label><input id="clothingPhotoUrl" class="input" type="url" placeholder="https://…">
+        <div class="form-columns"><label class="field-label">最低適合氣溫 °C<input id="clothingMinTemp" class="input" type="number" min="-20" max="50" value="15" required></label>
+        <label class="field-label">最高適合氣溫 °C<input id="clothingMaxTemp" class="input" type="number" min="-20" max="50" value="28" required></label></div>
+        <label class="check-label"><input id="clothingLendable" type="checkbox">開放同群組朋友借用</label>
+        <button id="saveClothingButton" class="btn btn-primary" type="submit">儲存衣物</button>
+      </form></dialog>
   <div id="toast" class="toast" role="status" hidden></div>
 
   <script type="module" src="./SharedClosetScreen.js"></script>

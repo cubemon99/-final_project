@@ -1,164 +1,110 @@
 import { fetchWeather } from "./weather.js";
 import { chooseOutfit, getRecommendationMessage, getRecommendations } from "./recommendations.js";
-
-const citySelect = document.querySelector("#city");
-const retryButton = document.querySelector("#retryButton");
-const weatherSummary = document.querySelector("#weatherSummary");
-const status = document.querySelector("#status");
-const outfits = document.querySelector("#outfits");
-let requestVersion = 0;
-let savingChoice = false;
-
-function formatTaiwanTime(value) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "觀測時間無法辨識";
-  return new Intl.DateTimeFormat("zh-TW", {
-    timeZone: "Asia/Taipei",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).format(date);
+const $ = id => document.getElementById(id);
+const citySelect = $("city"), retryButton = $("retryButton"), status = $("status"), outfits = $("outfits");
+let requestVersion = 0, savingChoice = false, manualTemp = null;
+function element(tag, className, text) {
+  const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node;
 }
-
 function renderWeather(weather) {
-  weatherSummary.textContent = `${weather.city}｜實測氣溫 ${weather.currentTemp}°C｜測站：${weather.stationName}｜觀測時間：${formatTaiwanTime(weather.observedAt)}（台灣時間）`;
+  $("weatherTemperature").textContent = weather.currentTemp + "°C";
+  $("weatherSource").textContent = weather.manual ? "手動設定" : "氣象署實測";
+  $("automaticWeatherButton").hidden = !weather.manual;
+  $("weatherSummary").textContent = weather.manual ? "依你輸入的氣溫推薦・非即時實測" : `${weather.stationName}測站・${new Intl.DateTimeFormat("zh-TW",{timeZone:"Asia/Taipei",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(weather.observedAt))} 觀測`;
 }
-
 async function loadClothes() {
   const { getCurrentUserId } = await import("./sharedCloset.js");
   const userId = getCurrentUserId();
-  if (!userId) throw new Error("尚未登入，請先在小組頁面登入後再讀取衣櫃。");
-
+  if (!userId) throw new Error("先到「共享衣櫃」登入，再查看今日推薦。");
   const { db } = await import("./firebase.js");
-  const { collection, getDocs, query, where } = await import(
-    "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js"
-  );
-  const snapshot = await getDocs(query(collection(db, "clothes"), where("ownerId", "==", userId)));
-  return snapshot.docs.map((entry) => ({ ...entry.data(), clothingId: entry.id }));
+  const { collection, getDocs, query, where } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+  const snapshot = await getDocs(query(collection(db,"clothes"),where("ownerId","==",userId)));
+  return snapshot.docs.map(entry => ({...entry.data(),clothingId:entry.id}));
 }
-
-function makeClothingRow(clothing) {
-  const row = document.createElement("p");
+function clothingFigure(clothing) {
+  const figure = element("figure","outfit-piece");
+  let photo;
   if (clothing.photoUrl) {
-    const image = document.createElement("img");
-    image.src = clothing.photoUrl;
-    image.alt = "";
-    image.addEventListener("error", () => image.remove(), { once: true });
-    row.append(image);
-  }
-  row.append(document.createTextNode(clothing.name || "未命名衣物"));
-  return row;
+    photo = element("img","clothing-photo"); photo.src = clothing.photoUrl; photo.alt = clothing.name;
+    photo.addEventListener("error",() => photo.replaceWith(element("div","clothing-photo no-photo","照片無法載入")),{once:true});
+  } else if (["shirt","coat","pants"].includes(clothing.imageKey)) {
+    photo = element("div","clothing-photo generated-photo"); photo.dataset.imageKey = clothing.imageKey;
+    photo.setAttribute("role","img"); photo.setAttribute("aria-label",clothing.name + "（AI 示意圖）");
+  } else { photo = element("div","clothing-photo no-photo",{top:"上身",bottom:"下身",outer:"外套",dress:"洋裝"}[clothing.category] || "衣物"); }
+  const label = clothing.name + (!clothing.photoUrl && ["shirt","coat","pants"].includes(clothing.imageKey) ? " · 示意圖" : "");
+  figure.append(photo,element("figcaption","",label)); return figure;
 }
-
 function renderOutfits(weather, clothes, version) {
-  const recommendations = getRecommendations(weather.currentTemp, clothes);
-  const clothesById = new Map(clothes.map((clothing) => [clothing.clothingId, clothing]));
-  status.textContent = getRecommendationMessage(weather.currentTemp, clothes, recommendations);
-
-  [recommendations.outfitA, recommendations.outfitB].filter(Boolean).forEach((outfit, index) => {
-    const card = document.createElement("article");
-    const title = document.createElement("h2");
-    title.textContent = index === 0 ? "穿搭 A" : "穿搭 B";
-    card.append(title);
-
-    for (const clothingId of [outfit.topId, outfit.bottomId, outfit.outerId].filter(Boolean)) {
-      const clothing = clothesById.get(clothingId);
-      if (clothing) card.append(makeClothingRow(clothing));
+  const recommendations = getRecommendations(weather.currentTemp,clothes);
+  const clothesById = new Map(clothes.map(clothing => [clothing.clothingId,clothing]));
+  const choices = [recommendations.outfitA,recommendations.outfitB].filter(Boolean);
+  outfits.replaceChildren(); status.textContent = choices.length ? "" : getRecommendationMessage(weather.currentTemp,clothes,recommendations);
+  $("emptyAction").hidden = choices.length > 0;
+  choices.forEach((outfit,index) => {
+    const card = element("article","outfit-card");
+    const head = element("div","outfit-header"), reason = element("p","outfit-reason",index === 0 ? "溫度適合・優先少穿" : "另一種搭配");
+    head.append(element("h2","",index === 0 ? "方案 A" : "方案 B"),reason);
+    const pieces = element("div","outfit-pieces");
+    for (const clothingId of [outfit.topId,outfit.bottomId,outfit.outerId].filter(Boolean)) {
+      const clothing = clothesById.get(clothingId); if (clothing) pieces.append(clothingFigure(clothing));
     }
-
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = "選這套並記錄穿著";
-    button.addEventListener("click", async () => {
+    const button = element("button","btn btn-primary choose-outfit","就穿這套"); button.type = "button";
+    button.addEventListener("click",async () => {
       if (savingChoice || button.disabled || version !== requestVersion) return;
       savingChoice = true;
-      const choiceButtons = [...outfits.querySelectorAll("button")];
-      choiceButtons.forEach((control) => { control.disabled = true; });
-      citySelect.disabled = true;
-      retryButton.disabled = true;
+      const buttons = [...outfits.querySelectorAll("button")]; buttons.forEach(control => {control.disabled = true;});
+      [citySelect,retryButton,$("manualWeatherButton"),$("automaticWeatherButton")].forEach(control => {control.disabled = true;});
+      button.textContent = "正在儲存…";
       try {
         await chooseOutfit(outfit);
-        button.textContent = "已記錄穿著";
-        status.textContent = "已更新這套穿搭中每件衣服的 wearCount 與 lastWornDate。";
-      } catch (error) {
-        status.textContent = `穿著記錄失敗：${error.message || "請稍後重試。"}`;
-        choiceButtons.forEach((control) => { control.disabled = false; });
+        [...outfits.children].forEach(other => {other.hidden = other !== card;});
+        card.classList.add("is-chosen"); button.textContent = "✓ 已選擇"; reason.textContent = "已記錄今天穿著";
+        $("selectionNotice").textContent = "穿著記錄已儲存，這套衣物的穿著次數已更新。"; $("selectionNotice").hidden = false;
+        $("restartRecommendation").hidden = false; status.textContent = "";
+      } catch(error) {
+        status.textContent = "儲存失敗：" + error.message; buttons.forEach(control => {control.disabled = false;}); button.textContent = "就穿這套";
       } finally {
         savingChoice = false;
-        citySelect.disabled = false;
-        retryButton.disabled = false;
+        [citySelect,retryButton,$("manualWeatherButton"),$("automaticWeatherButton")].forEach(control => {control.disabled = false;});
       }
     });
-    card.append(button);
-    outfits.append(card);
+    card.append(head,pieces,button); outfits.append(card);
   });
+  const neglected = clothes.find(clothing => clothing.lastWornDate && Number.isFinite(Date.parse(clothing.lastWornDate)) && (Date.now() - new Date(clothing.lastWornDate + "T00:00:00+08:00").getTime()) / 86400000 >= 90);
+  $("unwornNotice").hidden = !neglected;
+  if (neglected) $("unwornNotice").textContent = neglected.name + "已超過 90 天沒穿";
 }
-
 async function loadToday() {
   if (savingChoice) return;
-  const version = ++requestVersion;
-  const city = citySelect.value;
-  let weather = null;
-  let weatherError = null;
-  let clothes = null;
-  let clothesError = null;
-  let weatherReady = false;
-  let clothesReady = false;
-
-  weatherSummary.textContent = "正在查詢氣象署最新實測……";
-  status.textContent = "正在載入今日天氣與衣櫃……";
-  outfits.replaceChildren();
-  retryButton.hidden = true;
-
-  const renderAvailableResults = () => {
-    if (version !== requestVersion || !weatherReady) return;
-    if (weatherError) {
-      weatherSummary.textContent = "目前沒有可用的實測氣溫。";
-      status.textContent = weatherError;
-      retryButton.hidden = false;
-      return;
-    }
-
-    renderWeather(weather);
-    if (!clothesReady) {
-      status.textContent = "天氣已載入，正在讀取你的衣櫃……";
-      return;
-    }
-    if (clothesError) {
-      status.textContent = `天氣已載入；衣櫃讀取失敗：${clothesError}`;
-      retryButton.hidden = false;
-      return;
-    }
-    renderOutfits(weather, clothes, version);
-  };
-
-  const weatherTask = fetchWeather(city).then((result) => {
-    weather = result;
-    weatherReady = true;
-    renderAvailableResults();
-  }).catch((error) => {
-    weatherError = error.message || "天氣查詢失敗，請重試。";
-    weatherReady = true;
-    renderAvailableResults();
-  });
-
-  const clothesTask = loadClothes().then((result) => {
-    clothes = result;
-    clothesReady = true;
-    renderAvailableResults();
-  }).catch((error) => {
-    clothesError = error.message || "無法讀取衣櫃。";
-    clothesReady = true;
-    renderAvailableResults();
-  });
-
-  await Promise.all([weatherTask, clothesTask]);
+  const version = ++requestVersion, city = citySelect.value;
+  status.textContent = "正在讀取天氣與你的衣櫃…"; outfits.replaceChildren();
+  $("weatherTemperature").textContent = "—°C"; $("weatherSummary").textContent = "正在查詢…";
+  ["emptyAction","selectionNotice","restartRecommendation","unwornNotice"].forEach(id => {$(id).hidden = true;}); retryButton.hidden = true;
+  const [weatherResult,clothesResult] = await Promise.allSettled([
+    manualTemp === null ? fetchWeather(city) : Promise.resolve({city,currentTemp:manualTemp,manual:true}), loadClothes(),
+  ]);
+  if (version !== requestVersion) return;
+  if (weatherResult.status === "rejected") {
+    $("weatherSummary").textContent = "暫時無法取得最新實測，可手動輸入氣溫。";
+    status.textContent = weatherResult.reason.message || "天氣查詢失敗"; retryButton.hidden = false; return;
+  }
+  renderWeather(weatherResult.value);
+  if (clothesResult.status === "rejected") {
+    status.textContent = clothesResult.reason.message || "衣櫃讀取失敗，請稍後重試。";
+    $("emptyAction").textContent = "前往共享衣櫃登入 →"; $("emptyAction").href = "./SharedClosetScreen.html"; $("emptyAction").hidden = false; retryButton.hidden = false; return;
+  }
+  $("emptyAction").textContent = "新增衣物，開始今日搭配 →"; $("emptyAction").href = "./SharedClosetScreen.html?view=mine";
+  renderOutfits(weatherResult.value,clothesResult.value,version);
 }
-
-citySelect.addEventListener("change", loadToday);
-retryButton.addEventListener("click", loadToday);
-document.querySelector("#weatherForm").addEventListener("submit", (event) => event.preventDefault());
-loadToday();
+citySelect.addEventListener("change",loadToday); retryButton.addEventListener("click",loadToday);
+$("weatherForm").addEventListener("submit",event => event.preventDefault());
+$("manualWeatherButton").onclick = () => { $("manualTemperature").value = manualTemp ?? ""; $("manualWeatherDialog").showModal(); };
+$("closeManualButton").onclick = () => $("manualWeatherDialog").close();
+$("manualWeatherForm").onsubmit = event => {
+  event.preventDefault(); const value = Number($("manualTemperature").value);
+  if (!Number.isInteger(value) || value < -20 || value > 50 || $("manualTemperature").value === "") return;
+  manualTemp = value; $("manualWeatherDialog").close(); loadToday();
+};
+$("automaticWeatherButton").onclick = () => { manualTemp = null; loadToday(); };
+$("restartRecommendation").onclick = loadToday;
+loadToday().catch(error => {status.textContent = "載入失敗：" + error.message; retryButton.hidden = false;});
