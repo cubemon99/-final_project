@@ -38,3 +38,17 @@
         <option value="臺東縣">臺東縣</option>
         <option value="澎湖縣">澎湖縣</option>
         <option value="金門縣">金門縣</option>
+        <option value="連江縣">連江縣</option>
+      </select>
+      <button id="retryButton" type="button" hidden>重試查詢</button>
+    </form>
+    <section class="weather" aria-label="即時觀測天氣">
+      <h2>氣象署實測</h2>
+      <p id="weatherSummary" aria-live="polite">正在查詢最新觀測……</p>
+    </section>
+    <p id="status" role="status" aria-live="polite">正在載入今日天氣與衣櫃……</p>
+    <section id="outfits" aria-label="今日穿搭選項"></section>
+  </main>
+  <script type="module" src="./TodayScreen.js"></script>
+</body>
+</html>
