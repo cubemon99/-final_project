@@ -5,6 +5,9 @@ import { fileURLToPath } from "node:url";
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const publicRoot = resolve(projectRoot, "public");
 const browserFiles = [
+  "SharedClosetScreen.css",
+  "SharedClosetScreen.html",
+  "SharedClosetScreen.js",
   "TodayScreen.css",
   "TodayScreen.js",
   "constants.js",
@@ -21,5 +24,5 @@ for (const file of browserFiles) {
   await copyFile(resolve(projectRoot, file), resolve(publicRoot, file));
 }
 await copyFile(resolve(projectRoot, "TodayScreen.html"), resolve(publicRoot, "TodayScreen.html"));
-await copyFile(resolve(projectRoot, "TodayScreen.html"), resolve(publicRoot, "index.html"));
+await copyFile(resolve(projectRoot, "index.html"), resolve(publicRoot, "index.html"));
 console.log("Built GitHub Pages files in public/.");
