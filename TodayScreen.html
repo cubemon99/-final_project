@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>二選衣｜今日穿搭</title>
+  <link rel="stylesheet" href="./TodayScreen.css">
+</head>
+<body>
+  <main>
+    <h1>二選衣</h1>
+    <p class="intro">依氣象署最新實測氣溫，從你的衣櫃挑出兩套穿搭。</p>
+    <form id="weatherForm">
+      <label for="city">縣市</label>
+      <select id="city" name="city">
+        <option value="臺北市" selected>臺北市</option>
+        <option value="新北市">新北市</option>
+        <option value="桃園市">桃園市</option>
+        <option value="臺中市">臺中市</option>
+        <option value="臺南市">臺南市</option>
+        <option value="高雄市">高雄市</option>
+        <option value="基隆市">基隆市</option>
+        <option value="新竹市">新竹市</option>
+        <option value="嘉義市">嘉義市</option>
+        <option value="新竹縣">新竹縣</option>
+        <option value="苗栗縣">苗栗縣</option>
+        <option value="彰化縣">彰化縣</option>
+        <option value="南投縣">南投縣</option>
+        <option value="雲林縣">雲林縣</option>
+        <option value="嘉義縣">嘉義縣</option>
+        <option value="屏東縣">屏東縣</option>
+        <option value="宜蘭縣">宜蘭縣</option>
+        <option value="花蓮縣">花蓮縣</option>
+        <option value="臺東縣">臺東縣</option>
+        <option value="澎湖縣">澎湖縣</option>
+        <option value="金門縣">金門縣</option>
+        <option value="連江縣">連江縣</option>
+      </select>
+      <button id="retryButton" type="button" hidden>重試查詢</button>
+    </form>
+    <section class="weather" aria-label="即時觀測天氣">
+      <h2>氣象署實測</h2>
+      <p id="weatherSummary" aria-live="polite">正在查詢最新觀測……</p>
+    </section>
+    <p id="status" role="status" aria-live="polite">正在載入今日天氣與衣櫃……</p>
+    <section id="outfits" aria-label="今日穿搭選項"></section>
+  </main>
+  <script type="module" src="./TodayScreen.js"></script>
+</body>
+</html>

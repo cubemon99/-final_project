@@ -1,0 +1,20 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #f8f6f1; color: #262822; font: 1rem/1.55 system-ui, sans-serif; }
+main { max-width: 50rem; margin: auto; padding: 2rem 1rem; }
+h1 { margin-bottom: .25rem; }
+.intro { margin-top: 0; color: #5b6258; }
+form, article, .weather { background: #fff; border: 1px solid #deded5; border-radius: 1rem; padding: 1rem; }
+form { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+label { font-weight: 650; }
+select, button { font: inherit; border: 1px solid #6b7664; border-radius: .5rem; padding: .55rem .75rem; }
+button { background: #324b3e; color: white; cursor: pointer; }
+button:disabled { opacity: .55; cursor: default; }
+button[hidden] { display: none; }
+.weather { margin-top: 1rem; }
+.weather h2 { margin: 0; font-size: 1rem; }
+.weather p { margin-bottom: 0; }
+#status { min-height: 1.6em; }
+#outfits { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; }
+article h2 { margin-top: 0; font-size: 1.125rem; }
+article img { width: 3rem; height: 3rem; object-fit: cover; border-radius: .35rem; }
+article p { display: flex; align-items: center; gap: .5rem; }
