@@ -22,3 +22,5 @@
 .empty-action { display: block; text-align: center; color: var(--color-primary); padding: 18px 12px; border: 1px dashed #bbc8bd; border-radius: 14px; background: #fff; margin-top: 12px; text-decoration: none; }
 .bottom-tab-bar { width: min(100%,390px); grid-template-columns: repeat(3,minmax(0,1fr)); }.bottom-tab-bar a { font-size: 12px; }
 @media (max-width: 350px) { .app { padding-inline: 14px; }.manual-button { padding-inline: 10px; } }
+
+.today-app .page-header{justify-content:space-between;gap:10px}.style-settings-link{font-size:12px;color:#3f5d4a;text-decoration:none;padding:8px 0}.preference-hint{font-size:11px;margin:8px 2px 12px}

@@ -1,3 +1,4 @@
+import { needsOnboarding, safeReturnTo } from "./preferenceData.js";
 import { mountClothingFlow, openClothingForm, openClothingDetails } from "./clothingFlow.js";
 // SharedClosetScreen.js — 把共享衣櫃的資料放進畫面（負責人：岑倢）
 import {
@@ -350,6 +351,7 @@ async function init() {
     return;
   }
   currentUser = await getCurrentUser();
+  if(needsOnboarding(currentUser)){location.replace("./Onboarding.html?returnTo="+encodeURIComponent(safeReturnTo(location.pathname+location.search)));return;}
   showCurrentUser();
   startListening();
   if (stopOwn) stopOwn();

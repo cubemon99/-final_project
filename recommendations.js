@@ -1,3 +1,4 @@
+import { preferenceScore } from "./preferenceData.js";
 import { RECOMMEND_COUNT } from "./constants.js";
 
 function wearCount(clothing) {
@@ -49,7 +50,7 @@ function compareWear(first, second, clothesById) {
   return outfitSignature(first).localeCompare(outfitSignature(second));
 }
 
-export function getRecommendations(currentTemp, clothes) {
+export function getRecommendations(currentTemp, clothes, preferences = null) {
   const eligible = getEligibleClothes(currentTemp, clothes);
   const tops = eligible.filter(({ category }) => category === "top");
   const bottoms = eligible.filter(({ category }) => category === "bottom");
@@ -71,8 +72,12 @@ export function getRecommendations(currentTemp, clothes) {
     }
   }
 
+  const outfitPreference = outfit => {
+    const pieces = outfitIds(outfit).map(id=>clothesById.get(id));
+    return pieces.reduce((sum,clothing)=>sum+preferenceScore(clothing,preferences),0)/pieces.length;
+  };
   const candidates = [...candidatesBySignature.values()].sort((first, second) => (
-    compareWear(first, second, clothesById)
+    outfitPreference(second)-outfitPreference(first) || compareWear(first, second, clothesById)
   ));
   const outfitA = candidates[0] ?? null;
   if (!outfitA || RECOMMEND_COUNT < 2) return { outfitA, outfitB: null };
@@ -81,7 +86,7 @@ export function getRecommendations(currentTemp, clothes) {
   remaining.sort((first, second) => {
     const firstBaseChanges = Number(first.topId !== outfitA.topId) + Number(first.bottomId !== outfitA.bottomId);
     const secondBaseChanges = Number(second.topId !== outfitA.topId) + Number(second.bottomId !== outfitA.bottomId);
-    return secondBaseChanges - firstBaseChanges || compareWear(first, second, clothesById);
+    return secondBaseChanges - firstBaseChanges || outfitPreference(second)-outfitPreference(first) || compareWear(first, second, clothesById);
   });
 
   return { outfitA, outfitB: remaining[0] ?? null };

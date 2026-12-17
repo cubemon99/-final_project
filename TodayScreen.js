@@ -1,8 +1,11 @@
+import { ensurePreferenceOnboarding } from "./preferences.js";
+import { thermalOffset, optionLabels } from "./preferenceData.js";
 import { fetchCurrentWeather as fetchWeather } from "./weather-live.js";
 import { chooseOutfit, getRecommendationMessage, getRecommendations } from "./recommendations.js";
 const $ = id => document.getElementById(id);
 const citySelect = $("city"), retryButton = $("retryButton"), status = $("status"), outfits = $("outfits");
 let requestVersion = 0, savingChoice = false, manualTemp = null;
+let userPreferences=null;
 function element(tag, className, text) {
   const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node;
 }
@@ -36,10 +39,11 @@ function clothingFigure(clothing) {
   figure.append(photo,element("figcaption","",label)); return figure;
 }
 function renderOutfits(weather, clothes, version) {
-  const recommendations = getRecommendations(weather.currentTemp,clothes);
+  const effectiveTemp=weather.currentTemp+thermalOffset(userPreferences);
+  const recommendations = getRecommendations(effectiveTemp,clothes,userPreferences);
   const clothesById = new Map(clothes.map(clothing => [clothing.clothingId,clothing]));
   const choices = [recommendations.outfitA,recommendations.outfitB].filter(Boolean);
-  outfits.replaceChildren(); status.textContent = choices.length ? "" : getRecommendationMessage(weather.currentTemp,clothes,recommendations);
+  outfits.replaceChildren(); status.textContent = choices.length ? "" : getRecommendationMessage(effectiveTemp,clothes,recommendations);
   $("emptyAction").hidden = choices.length > 0;
   choices.forEach((outfit,index) => {
     const card = element("article","outfit-card");
@@ -108,4 +112,13 @@ $("manualWeatherForm").onsubmit = event => {
 };
 $("automaticWeatherButton").onclick = () => { manualTemp = null; loadToday(); };
 $("restartRecommendation").onclick = loadToday;
-loadToday().catch(error => {status.textContent = "載入失敗：" + error.message; retryButton.hidden = false;});
+async function startToday(){
+  const link=element("a","style-settings-link","我的風格");link.href="./Onboarding.html?returnTo=.%2Findex.html";document.querySelector(".page-header").append(link);
+  try {
+    const profile=await ensurePreferenceOnboarding("./index.html");if(profile.redirected)return;
+    userPreferences=profile.preferences;
+    if(userPreferences){const offset=thermalOffset(userPreferences),styles=optionLabels("styles",userPreferences.styles).join("・"),note=element("p","hint preference-hint",`依「${styles}」・${optionLabels('thermal',userPreferences.thermal).join('')}（體感 ${offset>0?'+':''}${offset}°C）推薦`);document.getElementById("weatherForm").after(note);}
+    await loadToday();
+  } catch(error){status.textContent="讀取設定失敗："+error.message;retryButton.hidden=false;}
+}
+startToday();
