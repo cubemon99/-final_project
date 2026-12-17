@@ -1,11 +1,18 @@
 import { db } from "./firebase.js";
-import { getCurrentUserId, todayString } from "./sharedCloset.js";
+import { getCurrentUserId } from "./sharedCloset.js";
 import {
-  doc, increment, runTransaction,
+  doc, getDoc, increment, runTransaction,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { applyOutfitWear } from "./outfitStorageCore.js";
+import { applyOutfitWear, dailyOutfit, outfitDay } from "./outfitStorageCore.js";
 
-export async function recordOutfit(clothingIds) {
+export async function getDailyOutfit() {
+  const userId = getCurrentUserId();
+  if (!userId) return null;
+  const snapshot = await getDoc(doc(db, "users", userId));
+  return dailyOutfit(snapshot.data()?.dailyOutfit);
+}
+
+export async function recordOutfit(clothingIds, outfit) {
   const userId = getCurrentUserId();
   if (!userId) throw new Error("請先登入，再記錄穿著。");
 
@@ -13,9 +20,11 @@ export async function recordOutfit(clothingIds) {
     db,
     clothingIds,
     userId,
-    lastWornDate: todayString(),
+    lastWornDate: outfitDay(),
     doc,
     increment,
     runTransaction,
+    selectionRef: outfit ? doc(db, "users", userId) : undefined,
+    selection: outfit ? { topId: outfit.topId, bottomId: outfit.bottomId, outerId: outfit.outerId || "" } : undefined,
   });
 }

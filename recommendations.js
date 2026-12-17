@@ -127,7 +127,7 @@ export function chooseOutfit(outfit, updateWearCount) {
     }
 
     const { recordOutfit } = await import("./outfitStorage.js");
-    await recordOutfit(clothingIds);
+    await recordOutfit(clothingIds, outfit);
   })();
   pendingChoices.set(choiceKey, operation);
   return operation.finally(() => {

@@ -1,3 +1,4 @@
+import { getDailyOutfit } from "./outfitStorage.js";
 import { ensurePreferenceOnboarding } from "./preferences.js";
 import { thermalOffset, optionLabels } from "./preferenceData.js";
 import { fetchCurrentWeather as fetchWeather } from "./weather-live.js";
@@ -79,16 +80,52 @@ function renderOutfits(weather, clothes, version) {
   $("unwornNotice").hidden = !neglected;
   if (neglected) $("unwornNotice").textContent = neglected.name + "已超過 90 天沒穿";
 }
-async function loadToday() {
+
+function renderSavedOutfit(outfit, clothes) {
+  const byId = new Map(clothes.map(clothing => [clothing.clothingId, clothing]));
+  const ids = [outfit.topId, outfit.bottomId, outfit.outerId].filter(Boolean);
+  outfits.replaceChildren();
+  const card = element("article", "outfit-card is-chosen");
+  const head = element("div", "outfit-header");
+  head.append(element("h2", "", "今日穿搭"), element("p", "outfit-reason", "已記錄今天穿著"));
+  const pieces = element("div", "outfit-pieces");
+  for (const id of ids) if (byId.has(id)) pieces.append(clothingFigure(byId.get(id)));
+  const button = element("button", "btn btn-primary choose-outfit", "✓ 已選擇");
+  button.type = "button"; button.disabled = true;
+  card.append(head, pieces, button); outfits.append(card);
+  $("emptyAction").hidden = true;
+  $("restartRecommendation").hidden = false;
+  $("selectionNotice").hidden = false;
+  $("selectionNotice").textContent = ids.every(id => byId.has(id))
+    ? "已還原今天選好的穿搭，穿著次數不會重複計算。"
+    : "這套穿搭的部分衣物已移除，你可以重新挑選。";
+  status.textContent = "";
+}
+
+async function loadToday({ reselect = false } = {}) {
   if (savingChoice) return;
   const version = ++requestVersion, city = citySelect.value;
   status.textContent = "正在讀取天氣與你的衣櫃…"; outfits.replaceChildren();
   $("weatherTemperature").textContent = "—°C"; $("weatherSummary").textContent = "正在查詢…";
   ["emptyAction","selectionNotice","restartRecommendation","unwornNotice"].forEach(id => {$(id).hidden = true;}); retryButton.hidden = true;
-  const [weatherResult,clothesResult] = await Promise.allSettled([
-    manualTemp === null ? fetchWeather(city) : Promise.resolve({city,currentTemp:manualTemp,manual:true}), loadClothes(),
+  const [weatherResult,clothesResult,choiceResult] = await Promise.allSettled([
+    manualTemp === null ? fetchWeather(city) : Promise.resolve({city,currentTemp:manualTemp,manual:true}), loadClothes(), getDailyOutfit(),
   ]);
   if (version !== requestVersion) return;
+  if (weatherResult.status === "fulfilled") renderWeather(weatherResult.value);
+  // Restore the committed choice before generating recommendations, even if weather is unavailable.
+  if (choiceResult.status === "fulfilled" && choiceResult.value && clothesResult.status === "fulfilled" && !reselect) {
+    renderSavedOutfit(choiceResult.value, clothesResult.value);
+    if (weatherResult.status === "rejected") {
+      $("weatherSummary").textContent = "暫時無法更新天氣；今天選好的穿搭已保留。";
+      retryButton.hidden = false;
+    }
+    return;
+  }
+  if (choiceResult.status === "rejected") {
+    status.textContent = "無法讀取今天的穿搭紀錄，請重試，避免覆蓋已選好的組合。";
+    retryButton.hidden = false; return;
+  }
   if (weatherResult.status === "rejected") {
     $("weatherSummary").textContent = "暫時無法取得最新實測，可手動輸入氣溫。";
     status.textContent = weatherResult.reason.message || "天氣查詢失敗"; retryButton.hidden = false; return;
@@ -111,7 +148,7 @@ $("manualWeatherForm").onsubmit = event => {
   manualTemp = value; $("manualWeatherDialog").close(); loadToday();
 };
 $("automaticWeatherButton").onclick = () => { manualTemp = null; loadToday(); };
-$("restartRecommendation").onclick = loadToday;
+$("restartRecommendation").onclick = () => loadToday({ reselect: true });
 async function startToday(){
   const link=element("a","style-settings-link","我的風格");link.href="./Onboarding.html?returnTo=.%2Findex.html";document.querySelector(".page-header").append(link);
   try {
@@ -121,4 +158,5 @@ async function startToday(){
     await loadToday();
   } catch(error){status.textContent="讀取設定失敗："+error.message;retryButton.hidden=false;}
 }
+document.querySelector('.bottom-tab-bar a.is-active')?.addEventListener("click", event => event.preventDefault());
 startToday();
