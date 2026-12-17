@@ -1,5 +1,13 @@
 <!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#3f5d4a"><title>你的穿衣風格｜二選衣</title><link rel="stylesheet" href="./SharedClosetScreen.css"><link rel="stylesheet" href="./Onboarding.css"></head>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#3f5d4a"><title>你的穿衣風格｜二選衣</title><link rel="stylesheet" href="./SharedClosetScreen.css"><link rel="stylesheet" href="./Onboarding.css">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="二選衣">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./app-icon-192.png">
+</head>
 <body><main class="onboarding-app">
 <section id="welcomeScreen"><p class="welcome-kicker">歡迎使用二選衣</p><h1>你的穿衣風格</h1><div class="welcome-message"><p>回答 5 個小問題</p><p>每天的 2 套推薦會更貼近你的喜好</p></div><div class="welcome-actions"><button id="startQuiz" class="btn btn-primary" type="button">開始測驗</button><button id="skipQuiz" class="link-button" type="button">先略過</button></div></section>
 <section id="questionScreen" hidden><h1 id="questionTitle" tabindex="-1"></h1><div id="quizProgress" class="quiz-progress" role="progressbar" aria-label="偏好設定進度" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1"></div><p id="questionHelp" class="question-help"></p><div id="questionOptions" aria-describedby="questionHelp"></div><div class="quiz-actions"><button id="previousQuestion" class="btn btn-outline" type="button">上一題</button><button id="nextQuestion" class="btn btn-primary" type="button">下一題</button></div></section>
